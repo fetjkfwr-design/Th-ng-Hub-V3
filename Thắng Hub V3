@@ -1,0 +1,330 @@
+
+repeat task.wait() until game:IsLoaded()
+if not table.find({2753915549,4442272183,7449423635}, game.PlaceId) then return end
+
+local OrionLib = loadstring(game:HttpGet("https://raw.githubusercontent.com/shlexware/Orion/main/source"))()
+local Window = OrionLib:MakeWindow({Name = "Thắng Hub V3 | Blox Fruits", SaveConfig = true, ConfigFolder = "ThangHubV3"})
+
+--// CACHE SERVICES & PLAYERS
+local LP, RS, VIM, W = game.Players.LocalPlayer, game:GetService("ReplicatedStorage"), game:GetService("VirtualInputManager"), workspace
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+--// CACHE DATA
+local QUEST_DATABASE = {
+    {level = 9, enemy = "Bandit", quest = "BanditQuest1", npc = CFrame.new(1060,16,1547)},
+    {level = 14, enemy = "Monkey", quest = "JungleQuest", npc = CFrame.new(-1604,36,152)},
+    {level = 29, enemy = "Gorilla", quest = "JungleQuest", npc = CFrame.new(-1604,36,152)},
+    {level = 1524, enemy = "Pirate Millionaire", quest = "PiratePortQuest", npc = CFrame.new(-290,44,5580)}
+}
+
+local TELEPORT_LOCATIONS = {
+    Sea1 = {
+        {"Starter Island", CFrame.new(1071,16,1447)},
+        {"Jungle", CFrame.new(-1337,12,497)},
+        {"Desert", CFrame.new(1094,6,4232)}
+    },
+    Sea3 = {
+        {"Port Town", CFrame.new(-290,44,5580)},
+        {"Hydra Island", CFrame.new(5228,604,345)},
+        {"Mansion", CFrame.new(-12548,337,-7481)},
+        {"Castle On Sea", CFrame.new(-5081,315,-3150)}
+    }
+}
+
+local RAID_OPTIONS = {"Flame","Ice","Quake","Light","Dark","String","Rumble","Magma","Buddha","Sand","Phoenix","Dough"}
+local CODES = {"NEWTROLL","SECRET_ADMIN","ADMIN_TROLL","KITT_RESET","SUB2GAMERROBOT_RESET1","kittgaming","Sub2Fer999","Enyu_is_Pro","Magicbus"}
+
+--// CONFIG
+getgenv().Cfg = {
+    AutoFarmLv=false, AutoFarmBoss=false, AutoFarmChest=false, AutoFarmBone=false, AutoFarmCake=false,
+    AutoRaid=false, SelectRaid="Flame", AutoAwaken=false, AutoNextIsland=false,
+    AutoV4=false, AutoTrial=true, AutoLevi=false, AutoShark=false, AutoSeaBeast=false,
+    FruitSniper=false, AutoStore=true, AutoRandomFruit=false,
+    ESPPlayer=false, ESPFruit=false, ESPChest=false, ESPFlower=false,
+    FastAttack=true, AutoHaki=true, AutoKen=true, NoClip=false,
+    WS=16, JP=50, Weapon="Melee", FarmPos="Above", BringMob=true
+}
+
+--// CACHE CHARACTER ELEMENTS
+local function GetCharacter()
+    return LP.Character
+end
+
+local function GetHumanoidRootPart()
+    local char = GetCharacter()
+    if char then return char:FindFirstChild("HumanoidRootPart") end
+    return nil
+end
+
+local function GetHumanoid()
+    local char = GetCharacter()
+    if char then return char:FindFirstChild("Humanoid") end
+    return nil
+end
+
+--// OPTIMIZED FUNCTIONS
+function TP(pos)
+    local hrp = GetHumanoidRootPart()
+    if hrp then
+        hrp.CFrame = pos
+    end
+end
+
+function Equip(Tool)
+    local backpack = LP.Backpack
+    if not backpack then return end
+    
+    for _, v in pairs(backpack:GetChildren()) do
+        if v:IsA("Tool") and v.ToolTip == Tool then
+            GetHumanoid():EquipTool(v)
+            break
+        end
+    end
+end
+
+function GetQuestForLevel(level)
+    for _, quest in ipairs(QUEST_DATABASE) do
+        if level <= quest.level then
+            return quest
+        end
+    end
+    return nil
+end
+
+--// UI TABS
+local Main = Window:MakeTab({Name="Farm",Icon="rbxassetid://4483345998"})
+Main:AddToggle({Name="Auto Farm Level",Callback=function(v) Cfg.AutoFarmLv=v end})
+Main:AddToggle({Name="Auto Farm Boss",Callback=function(v) Cfg.AutoFarmBoss=v end})
+Main:AddToggle({Name="Auto Farm Chest",Callback=function(v) Cfg.AutoFarmChest=v end})
+Main:AddToggle({Name="Auto Farm Bone [Sea3]",Callback=function(v) Cfg.AutoFarmBone=v end})
+Main:AddToggle({Name="Auto Farm Cake Prince",Callback=function(v) Cfg.AutoFarmCake=v end})
+Main:AddDropdown({Name="Weapon",Options={"Melee","Sword","Blox Fruit","Gun"},Callback=function(v) Cfg.Weapon=v end})
+Main:AddDropdown({Name="Farm Pos",Options={"Above","Below","Behind"},Callback=function(v) Cfg.FarmPos=v end})
+
+local Raid = Window:MakeTab({Name="Raid"})
+Raid:AddToggle({Name="Auto Raid",Callback=function(v) Cfg.AutoRaid=v end})
+Raid:AddToggle({Name="Auto Awaken Fruit",Callback=function(v) Cfg.AutoAwaken=v end})
+Raid:AddToggle({Name="Auto Next Island",Callback=function(v) Cfg.AutoNextIsland=v end})
+Raid:AddDropdown({Name="Select Raid",Options=RAID_OPTIONS,Callback=function(v) Cfg.SelectRaid=v end})
+
+local V4 = Window:MakeTab({Name="Race V4"})
+V4:AddToggle({Name="Auto Complete Trial",Callback=function(v) Cfg.AutoV4=v end})
+V4:AddButton({Name="Teleport to Temple",Callback=function() TP(CFrame.new(28282,14896,105)) end})
+V4:AddButton({Name="Teleport to Mirage",Callback=function() TP(CFrame.new(-6509,315,-1400)) end})
+
+local Sea = Window:MakeTab({Name="Sea Event"})
+Sea:AddToggle({Name="Auto Leviathan",Callback=function(v) Cfg.AutoLevi=v end})
+Sea:AddToggle({Name="Auto Terrorshark",Callback=function(v) Cfg.AutoShark=v end})
+Sea:AddToggle({Name="Auto Sea Beast",Callback=function(v) Cfg.AutoSeaBeast=v end})
+
+local Fruit = Window:MakeTab({Name="Fruit"})
+Fruit:AddToggle({Name="Fruit Sniper",Callback=function(v) Cfg.FruitSniper=v end})
+Fruit:AddToggle({Name="Auto Store Fruit",Default=true,Callback=function(v) Cfg.AutoStore=v end})
+Fruit:AddToggle({Name="Auto Random Fruit",Callback=function(v) Cfg.AutoRandomFruit=v end})
+Fruit:AddButton({Name="Buy Random Fruit",Callback=function() RS.Remotes.CommF_:InvokeServer("Cousin","Buy") end})
+
+local ESP = Window:MakeTab({Name="ESP"})
+ESP:AddToggle({Name="ESP Players",Callback=function(v) Cfg.ESPPlayer=v end})
+ESP:AddToggle({Name="ESP Fruits",Callback=function(v) Cfg.ESPFruit=v end})
+ESP:AddToggle({Name="ESP Chests",Callback=function(v) Cfg.ESPChest=v end})
+ESP:AddToggle({Name="ESP Flowers",Callback=function(v) Cfg.ESPFlower=v end})
+
+local Tele = Window:MakeTab({Name="Teleport"})
+Tele:AddSection({Name="Sea 1"})
+for _, loc in pairs(TELEPORT_LOCATIONS.Sea1) do
+    Tele:AddButton({Name=loc[1], Callback=function() TP(loc[2]) end})
+end
+Tele:AddSection({Name="Sea 3"})
+for _, loc in pairs(TELEPORT_LOCATIONS.Sea3) do
+    Tele:AddButton({Name=loc[1], Callback=function() TP(loc[2]) end})
+end
+
+local Misc = Window:MakeTab({Name="Misc"})
+Misc:AddToggle({Name="Fast Attack",Default=true,Callback=function(v) Cfg.FastAttack=v end})
+Misc:AddToggle({Name="Auto Buso Haki",Default=true,Callback=function(v) Cfg.AutoHaki=v end})
+Misc:AddToggle({Name="Auto Ken Haki",Default=true,Callback=function(v) Cfg.AutoKen=v end})
+Misc:AddToggle({Name="No Clip",Callback=function(v) Cfg.NoClip=v end})
+Misc:AddSlider({Name="WalkSpeed",Min=16,Max=500,Default=16,Callback=function(v) Cfg.WS=v end})
+Misc:AddSlider({Name="JumpPower",Min=50,Max=500,Default=50,Callback=function(v) Cfg.JP=v end})
+Misc:AddButton({Name="Redeem All Codes",Callback=function()
+    for _, code in pairs(CODES) do
+        RS.Remotes.CommF_:InvokeServer("Redeem", code)
+        task.wait(0.1)
+    end
+end})
+Misc:AddButton({Name="FPS Boost",Callback=function()
+    for _, v in pairs(W:GetDescendants()) do
+        if v:IsA("BasePart") then
+            v.Material = Enum.Material.SmoothPlastic
+            v.Reflectance = 0
+        end
+    end
+end})
+
+--// OPTIMIZED: Fast Attack
+spawn(function()
+    while task.wait(0.15) do
+        if Cfg.FastAttack then
+            pcall(function()
+                local AC = require(LP.PlayerScripts.CombatFramework)
+                local plr = getupvalues(AC)[2]
+                if plr and plr.activeController then
+                    plr.activeController.timeToNextAttack = 0
+                    plr.activeController.hitboxMagnitude = 60
+                    plr.activeController.increment = 4
+                end
+            end)
+        end
+    end
+end)
+
+--// OPTIMIZED: Auto Haki + WS/JP + NoClip
+spawn(function()
+    local lastNoClip = 0
+    local NOCLIP_DEBOUNCE = 0.1
+    
+    RunService.Stepped:Connect(function()
+        if Cfg.NoClip then
+            if tick() - lastNoClip > NOCLIP_DEBOUNCE then
+                lastNoClip = tick()
+                local char = GetCharacter()
+                if char then
+                    for _, v in pairs(char:GetDescendants()) do
+                        if v:IsA("BasePart") then
+                            v.CanCollide = false
+                        end
+                    end
+                end
+            end
+        end
+    end)
+    
+    while task.wait(0.15) do
+        pcall(function()
+            local char = GetCharacter()
+            if not char then return end
+            
+            if Cfg.AutoHaki and not char:FindFirstChild("HasBuso") then
+                VIM:SendKeyEvent(true, "J", false, game)
+            end
+            
+            if Cfg.AutoKen then
+                local screenGui = LP.PlayerGui:FindFirstChild("ScreenGui")
+                if screenGui and screenGui:FindFirstChild("ImageLabel") then
+                    VIM:SendKeyEvent(true, "K", false, game)
+                end
+            end
+            
+            local humanoid = GetHumanoid()
+            if humanoid then
+                humanoid.WalkSpeed = Cfg.WS
+                humanoid.JumpPower = Cfg.JP
+            end
+        end)
+    end
+end)
+
+--// OPTIMIZED: Fruit Sniper
+spawn(function()
+    local lastFruitCheck = 0
+    local FRUIT_DEBOUNCE = 0.3
+    
+    while task.wait(0.5) do
+        if Cfg.FruitSniper and tick() - lastFruitCheck > FRUIT_DEBOUNCE then
+            lastFruitCheck = tick()
+            
+            local debris = W:FindFirstChild("Debris")
+            if debris then
+                for _, v in pairs(debris:GetChildren()) do
+                    if v:IsA("Tool") and v:FindFirstChild("Handle") then
+                        TP(v.Handle.CFrame)
+                        task.wait(0.2)
+                        firetouchinterest(GetHumanoidRootPart(), v.Handle, 0)
+                        firetouchinterest(GetHumanoidRootPart(), v.Handle, 1)
+                        
+                        if Cfg.AutoStore then
+                            task.wait(0.5)
+                            RS.Remotes.CommF_:InvokeServer("StoreFruit", v.Name:gsub(" Fruit", ""))
+                        end
+                    end
+                end
+            end
+        end
+        
+        if Cfg.AutoRandomFruit then
+            RS.Remotes.CommF_:InvokeServer("Cousin", "Buy")
+            task.wait(10)
+        end
+    end
+end)
+
+--// OPTIMIZED: Auto Farm Level
+spawn(function()
+    local lastFarmCheck = 0
+    local FARM_DEBOUNCE = 0.5
+    
+    while task.wait() do
+        if Cfg.AutoFarmLv and tick() - lastFarmCheck > FARM_DEBOUNCE then
+            lastFarmCheck = tick()
+            
+            pcall(function()
+                local level = LP:FindFirstChild("Data") and LP.Data:FindFirstChild("Level")
+                if not level then return end
+                
+                local currentLevel = level.Value
+                local quest = GetQuestForLevel(currentLevel)
+                
+                if quest then
+                    local questUI = LP.PlayerGui:FindFirstChild("Main")
+                    if questUI and questUI:FindFirstChild("Quest") then
+                        if not questUI.Quest.Visible then
+                            TP(quest.npc)
+                            task.wait(0.3)
+                            VIM:SendKeyEvent(true, "F", false, game)
+                            task.wait(0.3)
+                        else
+                            local enemies = W:FindFirstChild("Enemies")
+                            if enemies then
+                                for _, enemy in pairs(enemies:GetChildren()) do
+                                    if enemy.Name == quest.enemy and enemy:FindFirstChild("Humanoid") and enemy.Humanoid.Health > 0 then
+                                        local enemyHRP = enemy:FindFirstChild("HumanoidRootPart")
+                                        local playerHRP = GetHumanoidRootPart()
+                                        
+                                        if enemyHRP and playerHRP then
+                                            if Cfg.BringMob then
+                                                enemyHRP.CFrame = playerHRP.CFrame * CFrame.new(0, 0, -3)
+                                                enemyHRP.CanCollide = false
+                                            end
+                                            
+                                            if Cfg.FarmPos == "Above" then
+                                                TP(enemyHRP.CFrame * CFrame.new(0, 20, 5))
+                                            elseif Cfg.FarmPos == "Below" then
+                                                TP(enemyHRP.CFrame * CFrame.new(0, -10, 5))
+                                            end
+                                            
+                                            Equip(Cfg.Weapon)
+                                            VIM:SendMouseButtonEvent(0, 0, 0, true, game, 1)
+                                        end
+                                        
+                                        if not Cfg.AutoFarmLv or enemy.Humanoid.Health <= 0 or not enemy.Parent then
+                                            break
+                                        end
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+            end)
+        end
+    end
+end)
+
+--// CLEANUP ON DEATH
+LP.CharacterAdded:Connect(function()
+    -- Reset cache saat character respawn
+    task.wait(0.5)
+end)
+
+OrionLib:Init()
